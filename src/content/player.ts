@@ -1,6 +1,14 @@
 import { ask } from '../shared/messaging'
 import type { ModelId } from '../core/types'
 
+/** Decode the worker's base64 audio payload back into a raw mp3 ArrayBuffer. */
+function base64ToBytes(b64: string): ArrayBuffer {
+  const bin = atob(b64)
+  const out = new Uint8Array(bin.length)
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i)
+  return out.buffer
+}
+
 export interface PlayerHooks {
   onSentence: (index: number) => void   // highlight + scroll
   onError: (msg: string, code?: number) => void
@@ -11,6 +19,7 @@ export class Player {
   private audio = new Audio()
   private index = 0
   private playing = false
+  private gen = 0 // bumped on every navigation; stale async playCurrent() bail out
   private buffers = new Map<number, string>() // index -> objectURL
 
   constructor(
@@ -25,7 +34,7 @@ export class Player {
   setSpeed(rate: number): void { this.audio.playbackRate = rate }
 
   async start(from = 0): Promise<void> {
-    this.index = from
+    this.index = Math.max(0, Math.min(from, this.sentences.length - 1))
     this.playing = true
     await this.playCurrent()
   }
@@ -46,7 +55,8 @@ export class Player {
       if (res.type === 'error') this.hooks.onError(res.error, res.code)
       return undefined
     }
-    const url = URL.createObjectURL(new Blob([res.audio], { type: 'audio/mpeg' }))
+    const bytes = base64ToBytes(res.audio)
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'audio/mpeg' }))
     this.buffers.set(i, url)
     return url
   }
@@ -70,9 +80,13 @@ export class Player {
 
   private async playCurrent(): Promise<void> {
     if (!this.playing) return
-    const url = await this.fetchAt(this.index)
+    const myGen = ++this.gen
+    const target = this.index
+    const url = await this.fetchAt(target)
+    // A skip()/advance() that landed while we awaited the fetch supersedes us.
+    if (myGen !== this.gen || !this.playing) return
     if (!url) return
-    this.hooks.onSentence(this.index)
+    this.hooks.onSentence(target)
     this.audio.src = url
     await this.audio.play()
     this.prefetch()

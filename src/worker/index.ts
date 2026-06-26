@@ -7,6 +7,18 @@ import type { WorkerRequest, WorkerResponse } from '../core/types'
 const cache = new AudioCache()
 const ready = cache.open()
 
+/** Encode bytes as base64 so the audio survives chrome.runtime JSON messaging.
+ *  Chunked to stay under the argument-count limit of String.fromCharCode. */
+function toBase64(buf: ArrayBuffer): string {
+  const bytes = new Uint8Array(buf)
+  let bin = ''
+  const CHUNK = 0x8000
+  for (let i = 0; i < bytes.length; i += CHUNK) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + CHUNK))
+  }
+  return btoa(bin)
+}
+
 async function handle(msg: WorkerRequest): Promise<WorkerResponse> {
   await ready
   const settings = await getSettings()
@@ -24,7 +36,7 @@ async function handle(msg: WorkerRequest): Promise<WorkerResponse> {
           await cache.put(key, blob)
           await cache.evictToFit(settings.cacheCapBytes)
         }
-        return { type: 'tts', ok: true, audio: await blob.arrayBuffer() }
+        return { type: 'tts', ok: true, audio: toBase64(await blob.arrayBuffer()) }
       }
       case 'voices':
         return { type: 'voices', ok: true, voices: await fetchVoices(settings.apiKey) }

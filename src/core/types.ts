@@ -38,7 +38,9 @@ export type WorkerRequest =
   | { type: 'cacheClear' }
 
 export type WorkerResponse =
-  | { type: 'tts'; ok: true; audio: ArrayBuffer }
+  // audio is base64-encoded mp3: chrome.runtime messaging JSON-serializes the
+  // payload, which would silently turn an ArrayBuffer into {}. A string survives.
+  | { type: 'tts'; ok: true; audio: string }
   | { type: 'voices'; ok: true; voices: Voice[] }
   | { type: 'cacheStats'; ok: true; bytes: number; count: number }
   | { type: 'cacheClear'; ok: true }

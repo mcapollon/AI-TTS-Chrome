@@ -58,9 +58,11 @@ function showSelectionButton(text: string): void {
   selBtn.style.cssText =
     'position:fixed;z-index:2147483647;bottom:80px;right:20px;padding:8px 14px;border-radius:8px;' +
     'border:none;background:#4f46e5;color:#fff;font:14px system-ui;cursor:pointer'
-  selBtn.onclick = () => { selBtn?.remove(); void startReading(text) }
-  document.body.appendChild(selBtn)
-  setTimeout(() => selBtn?.remove(), 6000)
+  const btn = selBtn
+  btn.onclick = () => { btn.remove(); void startReading(text) }
+  document.body.appendChild(btn)
+  // Capture this specific button so a later selection's timer can't remove it.
+  setTimeout(() => btn.remove(), 6000)
 }
 
 // Mode 2 + 3: messages from popup
