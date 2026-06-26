@@ -55,6 +55,19 @@ export class Player {
     for (let i = this.index + 1; i <= this.index + 3; i++) void this.fetchAt(i)
   }
 
+  /** Keep only the active window [index-1, index+3]; revoke the rest so a long
+   *  book doesn't accumulate hundreds of object URLs / decoded audio buffers. */
+  private pruneBuffers(): void {
+    const lo = this.index - 1
+    const hi = this.index + 3
+    for (const [i, url] of this.buffers) {
+      if (i < lo || i > hi) {
+        URL.revokeObjectURL(url)
+        this.buffers.delete(i)
+      }
+    }
+  }
+
   private async playCurrent(): Promise<void> {
     if (!this.playing) return
     const url = await this.fetchAt(this.index)
@@ -63,6 +76,16 @@ export class Player {
     this.audio.src = url
     await this.audio.play()
     this.prefetch()
+    this.pruneBuffers()
+  }
+
+  /** Stop playback and release all buffered audio URLs. */
+  dispose(): void {
+    this.playing = false
+    this.audio.pause()
+    this.audio.src = ''
+    for (const url of this.buffers.values()) URL.revokeObjectURL(url)
+    this.buffers.clear()
   }
 
   private advance(): void {

@@ -39,7 +39,7 @@ async function startReading(text: string, from = 0): Promise<void> {
 }
 
 function teardown(): void {
-  player?.pause(); player = undefined
+  player?.dispose(); player = undefined
   bar?.remove(); bar = undefined
   clearHighlight(); paused = false
 }
