@@ -3,8 +3,19 @@ import { ask } from '../shared/messaging'
 
 async function send(type: string): Promise<void> {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
-  if (tab.id) await chrome.tabs.sendMessage(tab.id, { type })
-  window.close()
+  if (!tab?.id) { alert('[TTS] No active tab found.'); return }
+  try {
+    await chrome.tabs.sendMessage(tab.id, { type })
+    window.close()
+  } catch (e) {
+    // Most common cause: no content script in this tab (restricted page, or the
+    // page was open before the extension loaded). Surface it instead of dying silently.
+    alert(
+      `[TTS] Couldn't reach the page.\n\n${(e as Error).message}\n\nTab: ${tab.url}\n\n` +
+      `If this is a chrome:// page, the Chrome Web Store, or a PDF, the extension ` +
+      `can't run there. Otherwise reload the page and try again.`,
+    )
+  }
 }
 
 document.getElementById('article')!.addEventListener('click', () => send('read-article'))

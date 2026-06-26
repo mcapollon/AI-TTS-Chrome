@@ -6,15 +6,23 @@ import { extractArticleText, collectTextNodes, rangeForText } from './articleExt
 import { savePosition, loadPosition } from '../core/positionStore'
 import { getSettings } from '../shared/settings'
 
+console.log('[TTS] content script loaded on', location.href)
+
 let player: Player | undefined
 let bar: PlayBar | undefined
 let paused = false
 
 async function startReading(text: string, from = 0): Promise<void> {
   const sentences = segment(text).map(s => s.text)
-  if (!sentences.length) return
+  console.log('[TTS] startReading: extracted', text.length, 'chars,', sentences.length, 'sentences')
+  if (!sentences.length) {
+    alert('[TTS] No readable text found on this page.')
+    return
+  }
   const settings = await getSettings()
+  console.log('[TTS] apiKey set?', !!settings.apiKey, '| voiceId:', settings.voiceId || '(none)')
   if (!settings.apiKey) { alert('Set your ElevenLabs API key in the extension options.'); return }
+  if (!settings.voiceId) { alert('[TTS] No voice selected. Open Options and pick a voice.'); return }
 
   const chunks = collectTextNodes(document.body)
   teardown()
@@ -67,6 +75,7 @@ function showSelectionButton(text: string): void {
 
 // Mode 2 + 3: messages from popup
 chrome.runtime.onMessage.addListener((msg: { type: string }) => {
+  console.log('[TTS] message received:', msg.type)
   if (msg.type === 'read-article') void startReading(extractArticleText())
   if (msg.type === 'read-from-click') enableClickToStart()
   if (msg.type === 'resume') void resumeReading()

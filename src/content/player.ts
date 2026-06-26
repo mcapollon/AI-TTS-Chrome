@@ -51,6 +51,7 @@ export class Player {
     const text = this.sentences[i]
     if (!text) return undefined
     const res = await ask({ type: 'tts', req: { text, voiceId: this.voiceId, modelId: this.modelId } })
+    console.log('[TTS] sentence', i, 'response:', res.type, res.ok ? 'ok' : `FAIL ${'error' in res ? res.error : ''}`)
     if (res.type !== 'tts' || !res.ok) {
       if (res.type === 'error') this.hooks.onError(res.error, res.code)
       return undefined
