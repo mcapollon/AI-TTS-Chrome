@@ -5,5 +5,5 @@
 // worker. Swap the global so IndexedDB round-trips preserve real Blobs.
 import { Blob as NodeBlob } from 'node:buffer'
 
-// @ts-expect-error - assigning Node's Blob over jsdom's broken one
-globalThis.Blob = NodeBlob
+// Assign Node's structured-cloneable Blob over jsdom's broken one.
+;(globalThis as { Blob: unknown }).Blob = NodeBlob
