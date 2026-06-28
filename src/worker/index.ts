@@ -28,7 +28,7 @@ async function handle(msg: WorkerRequest): Promise<WorkerResponse> {
   try {
     switch (msg.type) {
       case 'tts': {
-        const key = await cacheKey(msg.req.voiceId, msg.req.modelId, msg.req.text)
+        const key = await cacheKey(msg.req.voiceId, msg.req.modelId, '', msg.req.text)
         let blob = await cache.get(key)
         if (!blob) {
           const buf = await fetchTts(settings.apiKey, msg.req)
@@ -47,6 +47,10 @@ async function handle(msg: WorkerRequest): Promise<WorkerResponse> {
       case 'cacheClear':
         await cache.clear()
         return { type: 'cacheClear', ok: true }
+      case 'sharedVoices':
+        return { type: 'sharedVoices', ok: true, voices: [] }
+      case 'addSharedVoice':
+        return { type: 'addSharedVoice', ok: true, voiceId: msg.voiceId }
     }
   } catch (e) {
     const code = e instanceof TtsError ? e.code : undefined
