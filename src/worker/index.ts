@@ -1,5 +1,5 @@
 import { AudioCache } from './audioCache'
-import { fetchTts, fetchVoices, TtsError } from './elevenlabs'
+import { fetchTts, fetchVoices, fetchSharedVoices, addSharedVoice, TtsError } from './elevenlabs'
 import { cacheKey } from '../core/cacheKey'
 import { getSettings } from '../shared/settings'
 import type { WorkerRequest, WorkerResponse } from '../core/types'
@@ -28,10 +28,22 @@ async function handle(msg: WorkerRequest): Promise<WorkerResponse> {
   try {
     switch (msg.type) {
       case 'tts': {
-        const key = await cacheKey(msg.req.voiceId, msg.req.modelId, '', msg.req.text)
+        const vs = settings.voiceSettings
+        const sh = JSON.stringify(vs)
+        const key = await cacheKey(msg.req.voiceId, msg.req.modelId, sh, msg.req.text)
         let blob = await cache.get(key)
         if (!blob) {
-          const buf = await fetchTts(settings.apiKey, msg.req)
+          let buf: ArrayBuffer
+          try {
+            buf = await fetchTts(settings.apiKey, msg.req, vs)
+          } catch (e) {
+            // eleven_v3 may be rejected by some accounts; fall back to multilingual_v2.
+            if (e instanceof TtsError && (e.code === 400 || e.code === 422) && msg.req.modelId === 'eleven_v3') {
+              buf = await fetchTts(settings.apiKey, { ...msg.req, modelId: 'eleven_multilingual_v2' }, vs)
+            } else {
+              throw e
+            }
+          }
           blob = new Blob([buf], { type: 'audio/mpeg' })
           await cache.put(key, blob)
           await cache.evictToFit(settings.cacheCapBytes)
@@ -48,9 +60,9 @@ async function handle(msg: WorkerRequest): Promise<WorkerResponse> {
         await cache.clear()
         return { type: 'cacheClear', ok: true }
       case 'sharedVoices':
-        return { type: 'sharedVoices', ok: true, voices: [] }
+        return { type: 'sharedVoices', ok: true, voices: await fetchSharedVoices(settings.apiKey, msg.filters) }
       case 'addSharedVoice':
-        return { type: 'addSharedVoice', ok: true, voiceId: msg.voiceId }
+        return { type: 'addSharedVoice', ok: true, voiceId: await addSharedVoice(settings.apiKey, msg.ownerId, msg.voiceId, msg.name) }
     }
   } catch (e) {
     const code = e instanceof TtsError ? e.code : undefined
