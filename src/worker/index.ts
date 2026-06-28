@@ -30,22 +30,29 @@ async function handle(msg: WorkerRequest): Promise<WorkerResponse> {
       case 'tts': {
         const vs = settings.voiceSettings
         const sh = JSON.stringify(vs)
-        const key = await cacheKey(msg.req.voiceId, msg.req.modelId, sh, msg.req.text)
-        let blob = await cache.get(key)
+        const reqKey = await cacheKey(msg.req.voiceId, msg.req.modelId, sh, msg.req.text)
+        let blob = await cache.get(reqKey)
         if (!blob) {
+          let usedModel = msg.req.modelId
           let buf: ArrayBuffer
           try {
             buf = await fetchTts(settings.apiKey, msg.req, vs)
           } catch (e) {
             // eleven_v3 may be rejected by some accounts; fall back to multilingual_v2.
             if (e instanceof TtsError && (e.code === 400 || e.code === 422) && msg.req.modelId === 'eleven_v3') {
-              buf = await fetchTts(settings.apiKey, { ...msg.req, modelId: 'eleven_multilingual_v2' }, vs)
+              usedModel = 'eleven_multilingual_v2'
+              buf = await fetchTts(settings.apiKey, { ...msg.req, modelId: usedModel }, vs)
             } else {
               throw e
             }
           }
           blob = new Blob([buf], { type: 'audio/mpeg' })
-          await cache.put(key, blob)
+          // Store under the model actually used: if v3 fell back to multilingual_v2,
+          // don't poison the v3 key (which would serve stale audio once v3 unlocks).
+          const storeKey = usedModel === msg.req.modelId
+            ? reqKey
+            : await cacheKey(msg.req.voiceId, usedModel, sh, msg.req.text)
+          await cache.put(storeKey, blob)
           await cache.evictToFit(settings.cacheCapBytes)
         }
         return { type: 'tts', ok: true, audio: toBase64(await blob.arrayBuffer()) }

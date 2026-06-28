@@ -67,7 +67,15 @@ function renderSharedVoice(v: SharedVoice): HTMLElement {
   row.style.cssText = 'border-top:1px solid #ddd;padding:8px 0;display:flex;gap:8px;align-items:center'
   const meta = document.createElement('div')
   meta.style.flex = '1'
-  meta.innerHTML = `<strong>${v.name}</strong> <small>${v.gender} ${v.age} ${v.accent}</small><br><small>${v.description}</small>`
+  // Build with textContent, never innerHTML — voice names/descriptions are
+  // attacker-controllable strings from the public Voice Library.
+  const nameEl = document.createElement('strong')
+  nameEl.textContent = v.name
+  const tags = document.createElement('small')
+  tags.textContent = ` ${v.gender} ${v.age} ${v.accent}`
+  const desc = document.createElement('small')
+  desc.textContent = v.description
+  meta.append(nameEl, tags, document.createElement('br'), desc)
   const preview = document.createElement('button')
   preview.textContent = '▶ Preview'
   preview.addEventListener('click', () => playPreview(v.previewUrl, preview))
@@ -89,16 +97,24 @@ function playPreview(url: string, btn: HTMLButtonElement): void {
 
 async function addVoice(v: SharedVoice, btn: HTMLButtonElement): Promise<void> {
   btn.disabled = true; btn.textContent = 'Adding…'
-  const res = await ask({ type: 'addSharedVoice', ownerId: v.publicOwnerId, voiceId: v.voiceId, name: v.name })
-  if (res.type === 'addSharedVoice' && res.ok) {
-    await setSettings({ voiceId: res.voiceId })
-    btn.textContent = 'Added ✓'
-    const s = await getSettings()
-    await renderVoices(s.favorites, s.voiceId)
-  } else {
+  try {
+    const res = await ask({ type: 'addSharedVoice', ownerId: v.publicOwnerId, voiceId: v.voiceId, name: v.name })
+    if (res.type === 'addSharedVoice' && res.ok) {
+      await setSettings({ voiceId: res.voiceId })
+      btn.textContent = 'Added ✓'
+      const s = await getSettings()
+      await renderVoices(s.favorites, s.voiceId)
+      return
+    }
+    const err = res.type === 'error' ? res.error : 'failed'
     btn.disabled = false; btn.textContent = 'Add'
-    const msg = res.type === 'error' ? res.error : 'failed'
-    alert(`Could not add voice: ${msg}\n\nFree accounts cap custom voices — remove one at elevenlabs.io and retry.`)
+    alert(err === 'NO_API_KEY'
+      ? 'Set your ElevenLabs API key in this page first, then Save.'
+      : `Could not add voice: ${err}\n\nFree accounts cap custom voices — remove one at elevenlabs.io and retry.`)
+  } catch (e) {
+    // e.g. the service worker was suspended mid-call.
+    btn.disabled = false; btn.textContent = 'Add'
+    alert(`Could not add voice: ${(e as Error).message}. Try again.`)
   }
 }
 
