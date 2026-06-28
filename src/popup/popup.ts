@@ -1,20 +1,38 @@
 import { getSettings, setSettings } from '../shared/settings'
 import { ask } from '../shared/messaging'
 
+/** Make sure the content script is live in this tab. Pings first; if nothing
+ *  answers (tab opened before install, or static injection failed), inject the
+ *  self-contained content.js on demand. Returns false on a truly blocked page. */
+async function ensureContentScript(tabId: number, url?: string): Promise<boolean> {
+  try {
+    await chrome.tabs.sendMessage(tabId, { type: 'ping' })
+    return true // already there
+  } catch {
+    // not present — inject it
+  }
+  try {
+    await chrome.scripting.executeScript({ target: { tabId }, files: ['content.js'] })
+    return true
+  } catch (e) {
+    alert(
+      `[TTS] Can't run on this page.\n\n${(e as Error).message}\n\nTab: ${url ?? ''}\n\n` +
+      `Restricted pages (chrome://, the Chrome Web Store, the new-tab page, PDFs, ` +
+      `and some file:// pages) don't allow extensions. Try a normal website.`,
+    )
+    return false
+  }
+}
+
 async function send(type: string): Promise<void> {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
   if (!tab?.id) { alert('[TTS] No active tab found.'); return }
+  if (!(await ensureContentScript(tab.id, tab.url))) return
   try {
     await chrome.tabs.sendMessage(tab.id, { type })
     window.close()
   } catch (e) {
-    // Most common cause: no content script in this tab (restricted page, or the
-    // page was open before the extension loaded). Surface it instead of dying silently.
-    alert(
-      `[TTS] Couldn't reach the page.\n\n${(e as Error).message}\n\nTab: ${tab.url}\n\n` +
-      `If this is a chrome:// page, the Chrome Web Store, or a PDF, the extension ` +
-      `can't run there. Otherwise reload the page and try again.`,
-    )
+    alert(`[TTS] Reached the page but the command failed: ${(e as Error).message}`)
   }
 }
 

@@ -6,7 +6,9 @@ import { extractArticleText, collectTextNodes, rangeForText } from './articleExt
 import { savePosition, loadPosition } from '../core/positionStore'
 import { getSettings } from '../shared/settings'
 
-console.log('[TTS] content script loaded on', location.href)
+declare global {
+  interface Window { __ttsReaderLoaded?: boolean }
+}
 
 let player: Player | undefined
 let bar: PlayBar | undefined
@@ -52,12 +54,6 @@ function teardown(): void {
   clearHighlight(); paused = false
 }
 
-// Mode 1: selection → floating button
-document.addEventListener('mouseup', () => {
-  const sel = window.getSelection()?.toString().trim()
-  if (sel && sel.length > 1) showSelectionButton(sel)
-})
-
 let selBtn: HTMLButtonElement | undefined
 function showSelectionButton(text: string): void {
   selBtn?.remove()
@@ -73,13 +69,31 @@ function showSelectionButton(text: string): void {
   setTimeout(() => btn.remove(), 6000)
 }
 
-// Mode 2 + 3: messages from popup
-chrome.runtime.onMessage.addListener((msg: { type: string }) => {
-  console.log('[TTS] message received:', msg.type)
-  if (msg.type === 'read-article') void startReading(extractArticleText())
-  if (msg.type === 'read-from-click') enableClickToStart()
-  if (msg.type === 'resume') void resumeReading()
-})
+/** Register page-level listeners. Guarded so a programmatic re-injection
+ *  (popup fallback) can't attach duplicate handlers. */
+function init(): void {
+  console.log('[TTS] content script loaded on', location.href)
+
+  // Mode 1: selection → floating button
+  document.addEventListener('mouseup', () => {
+    const sel = window.getSelection()?.toString().trim()
+    if (sel && sel.length > 1) showSelectionButton(sel)
+  })
+
+  // Mode 2 + 3 (+ ping): messages from popup
+  chrome.runtime.onMessage.addListener((msg: { type: string }, _sender, sendResponse) => {
+    if (msg.type === 'ping') { sendResponse({ pong: true }); return }
+    console.log('[TTS] message received:', msg.type)
+    if (msg.type === 'read-article') void startReading(extractArticleText())
+    if (msg.type === 'read-from-click') enableClickToStart()
+    if (msg.type === 'resume') void resumeReading()
+  })
+}
+
+if (!window.__ttsReaderLoaded) {
+  window.__ttsReaderLoaded = true
+  init()
+}
 
 // Mode 3: click-to-start
 function enableClickToStart(): void {
