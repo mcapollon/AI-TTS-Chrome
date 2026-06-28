@@ -107,10 +107,20 @@ async function addVoice(v: SharedVoice, btn: HTMLButtonElement): Promise<void> {
       return
     }
     const err = res.type === 'error' ? res.error : 'failed'
+    const code = res.type === 'error' ? res.code : undefined
     btn.disabled = false; btn.textContent = 'Add'
-    alert(err === 'NO_API_KEY'
-      ? 'Set your ElevenLabs API key in this page first, then Save.'
-      : `Could not add voice: ${err}\n\nFree accounts cap custom voices — remove one at elevenlabs.io and retry.`)
+    if (err === 'NO_API_KEY') {
+      alert('Set your ElevenLabs API key in this page first, then Save.')
+    } else if (code === 401 || code === 403) {
+      alert(
+        `Your API key isn't allowed to add voices (HTTP ${code}).\n\n` +
+        `On elevenlabs.io → Profile → API Keys, create a key with "Voices: Write" ` +
+        `(or full access), paste it here, Save, then retry.\n\nDetails: ${err}`)
+    } else if (code === 400 || code === 422) {
+      alert(`Could not add voice: ${err}\n\nYour custom-voice slots may be full — remove one at elevenlabs.io and retry.`)
+    } else {
+      alert(`Could not add voice: ${err}`)
+    }
   } catch (e) {
     // e.g. the service worker was suspended mid-call.
     btn.disabled = false; btn.textContent = 'Add'

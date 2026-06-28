@@ -97,7 +97,11 @@ export async function addSharedVoice(
     headers: { 'xi-api-key': apiKey, 'content-type': 'application/json' },
     body: JSON.stringify({ new_name: name }),
   })
-  if (!res.ok) throw new TtsError(`ElevenLabs add-voice failed: ${res.status}`, res.status)
+  if (!res.ok) {
+    // Surface ElevenLabs' real message (e.g. missing_permissions, voice limit).
+    const detail = await res.text().catch(() => '')
+    throw new TtsError(`ElevenLabs add-voice failed: ${res.status} ${detail}`.trim(), res.status)
+  }
   const data = await res.json() as { voice_id: string }
   return data.voice_id
 }
