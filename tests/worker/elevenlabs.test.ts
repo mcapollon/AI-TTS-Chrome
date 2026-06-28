@@ -40,3 +40,27 @@ describe('fetchVoices', () => {
     expect(out).toEqual([{ voiceId: 'a', name: 'Aria' }])
   })
 })
+
+describe('fetchTts voice_settings', () => {
+  it('includes voice_settings in the body when provided', async () => {
+    const buf = new Uint8Array([1]).buffer
+    const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(buf, { status: 200 }))
+    await fetchTts('KEY',
+      { voiceId: 'V', modelId: 'eleven_multilingual_v2', text: 'hi' },
+      { stability: 0.45, similarityBoost: 0.75, style: 0.30, useSpeakerBoost: true },
+    )
+    const body = JSON.parse((spy.mock.calls[0][1] as RequestInit).body as string)
+    expect(body.voice_settings).toEqual({
+      stability: 0.45, similarity_boost: 0.75, style: 0.30, use_speaker_boost: true,
+    })
+    expect(body.model_id).toBe('eleven_multilingual_v2')
+  })
+
+  it('omits voice_settings when not provided', async () => {
+    const buf = new Uint8Array([1]).buffer
+    const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(buf, { status: 200 }))
+    await fetchTts('KEY', { voiceId: 'V', modelId: 'eleven_turbo_v2_5', text: 'hi' })
+    const body = JSON.parse((spy.mock.calls[0][1] as RequestInit).body as string)
+    expect(body.voice_settings).toBeUndefined()
+  })
+})

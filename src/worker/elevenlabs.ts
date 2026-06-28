@@ -1,4 +1,4 @@
-import type { TtsRequest, Voice } from '../core/types'
+import type { SharedVoice, SharedVoiceFilters, TtsRequest, Voice, VoiceSettings } from '../core/types'
 
 const BASE = 'https://api.elevenlabs.io'
 const MAX_TRIES = 3
@@ -13,13 +13,26 @@ function backoff(attempt: number, retryAfter?: string | null): Promise<void> {
   return new Promise(r => setTimeout(r, ms))
 }
 
-export async function fetchTts(apiKey: string, req: TtsRequest): Promise<ArrayBuffer> {
+export async function fetchTts(
+  apiKey: string,
+  req: TtsRequest,
+  voiceSettings?: VoiceSettings,
+): Promise<ArrayBuffer> {
   const url = `${BASE}/v1/text-to-speech/${req.voiceId}`
+  const body: Record<string, unknown> = { text: req.text, model_id: req.modelId }
+  if (voiceSettings) {
+    body.voice_settings = {
+      stability: voiceSettings.stability,
+      similarity_boost: voiceSettings.similarityBoost,
+      style: voiceSettings.style,
+      use_speaker_boost: voiceSettings.useSpeakerBoost,
+    }
+  }
   for (let attempt = 0; attempt < MAX_TRIES; attempt++) {
     const res = await fetch(url, {
       method: 'POST',
       headers: { 'xi-api-key': apiKey, 'content-type': 'application/json', accept: 'audio/mpeg' },
-      body: JSON.stringify({ text: req.text, model_id: req.modelId }),
+      body: JSON.stringify(body),
     })
     if (res.ok) return res.arrayBuffer()
     if ((res.status === 429 || res.status >= 500) && attempt < MAX_TRIES - 1) {
