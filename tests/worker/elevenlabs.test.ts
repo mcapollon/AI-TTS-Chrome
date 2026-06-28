@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { fetchTts, fetchVoices } from '../../src/worker/elevenlabs'
+import { fetchSharedVoices } from '../../src/worker/elevenlabs'
 
 beforeEach(() => { vi.restoreAllMocks() })
 
@@ -62,5 +63,40 @@ describe('fetchTts voice_settings', () => {
     await fetchTts('KEY', { voiceId: 'V', modelId: 'eleven_turbo_v2_5', text: 'hi' })
     const body = JSON.parse((spy.mock.calls[0][1] as RequestInit).body as string)
     expect(body.voice_settings).toBeUndefined()
+  })
+})
+
+describe('fetchSharedVoices', () => {
+  it('builds the query and maps results', async () => {
+    const payload = { voices: [{
+      voice_id: 'v1', public_owner_id: 'o1', name: 'Deep Narrator',
+      description: 'warm', preview_url: 'http://x/p.mp3', category: 'professional',
+      gender: 'male', age: 'old', accent: 'american', use_case: 'narrative_story',
+      language: 'en',
+    }] }
+    const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify(payload), { status: 200 }))
+    const out = await fetchSharedVoices('KEY', {
+      search: 'narrator', gender: 'male', useCases: ['narrative_story'],
+      category: 'professional', sort: 'trending', page: 0, pageSize: 30,
+    })
+    const url = spy.mock.calls[0][0] as string
+    expect(url).toContain('/v1/shared-voices?')
+    expect(url).toContain('search=narrator')
+    expect(url).toContain('gender=male')
+    expect(url).toContain('use_cases=narrative_story')
+    expect(url).toContain('category=professional')
+    expect(url).toContain('sort=trending')
+    expect(url).toContain('page_size=30')
+    expect(out).toEqual([{
+      voiceId: 'v1', publicOwnerId: 'o1', name: 'Deep Narrator', description: 'warm',
+      previewUrl: 'http://x/p.mp3', category: 'professional', gender: 'male',
+      age: 'old', accent: 'american', useCase: 'narrative_story',
+    }])
+  })
+
+  it('throws with code on failure', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('no', { status: 401 }))
+    await expect(fetchSharedVoices('KEY', {})).rejects.toMatchObject({ code: 401 })
   })
 })

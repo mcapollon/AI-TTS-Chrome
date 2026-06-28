@@ -50,3 +50,41 @@ export async function fetchVoices(apiKey: string): Promise<Voice[]> {
   const data = await res.json() as { voices: { voice_id: string; name: string }[] }
   return data.voices.map(v => ({ voiceId: v.voice_id, name: v.name }))
 }
+
+export async function fetchSharedVoices(apiKey: string, filters: SharedVoiceFilters): Promise<SharedVoice[]> {
+  const p = new URLSearchParams()
+  if (filters.search) p.set('search', filters.search)
+  if (filters.category) p.set('category', filters.category)
+  if (filters.gender) p.set('gender', filters.gender)
+  if (filters.age) p.set('age', filters.age)
+  if (filters.accent) p.set('accent', filters.accent)
+  if (filters.language) p.set('language', filters.language)
+  if (filters.useCases) for (const u of filters.useCases) p.append('use_cases', u)
+  if (filters.sort) p.set('sort', filters.sort)
+  p.set('page', String(filters.page ?? 0))
+  p.set('page_size', String(filters.pageSize ?? 30))
+
+  const res = await fetch(`${BASE}/v1/shared-voices?${p.toString()}`, {
+    headers: { 'xi-api-key': apiKey },
+  })
+  if (!res.ok) throw new TtsError(`ElevenLabs shared-voices failed: ${res.status}`, res.status)
+  const data = await res.json() as {
+    voices: Array<{
+      voice_id: string; public_owner_id: string; name: string; description?: string
+      preview_url?: string; category?: string; gender?: string; age?: string
+      accent?: string; use_case?: string; language?: string
+    }>
+  }
+  return data.voices.map(v => ({
+    voiceId: v.voice_id,
+    publicOwnerId: v.public_owner_id,
+    name: v.name,
+    description: v.description ?? '',
+    previewUrl: v.preview_url ?? '',
+    category: v.category ?? '',
+    gender: v.gender ?? '',
+    age: v.age ?? '',
+    accent: v.accent ?? '',
+    useCase: v.use_case ?? '',
+  }))
+}
