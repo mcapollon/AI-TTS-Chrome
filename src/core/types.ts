@@ -3,7 +3,42 @@ export interface Sentence {
   text: string
 }
 
-export type ModelId = 'eleven_turbo_v2_5' | 'eleven_multilingual_v2'
+export type ModelId = 'eleven_turbo_v2_5' | 'eleven_multilingual_v2' | 'eleven_v3'
+
+export type NarrationPreset = 'natural' | 'expressive' | 'steady'
+
+export interface VoiceSettings {
+  stability: number
+  similarityBoost: number
+  style: number
+  useSpeakerBoost: boolean
+}
+
+export interface SharedVoice {
+  voiceId: string
+  publicOwnerId: string
+  name: string
+  description: string
+  previewUrl: string
+  category: string
+  gender: string
+  age: string
+  accent: string
+  useCase: string
+}
+
+export interface SharedVoiceFilters {
+  search?: string
+  category?: string
+  gender?: string
+  age?: string
+  accent?: string
+  language?: string
+  useCases?: string[]
+  sort?: string
+  page?: number
+  pageSize?: number
+}
 
 export interface TtsRequest {
   text: string
@@ -36,6 +71,8 @@ export type WorkerRequest =
   | { type: 'voices' }
   | { type: 'cacheStats' }
   | { type: 'cacheClear' }
+  | { type: 'sharedVoices'; filters: SharedVoiceFilters }
+  | { type: 'addSharedVoice'; ownerId: string; voiceId: string; name: string }
 
 export type WorkerResponse =
   // audio is base64-encoded mp3: chrome.runtime messaging JSON-serializes the
@@ -44,4 +81,6 @@ export type WorkerResponse =
   | { type: 'voices'; ok: true; voices: Voice[] }
   | { type: 'cacheStats'; ok: true; bytes: number; count: number }
   | { type: 'cacheClear'; ok: true }
+  | { type: 'sharedVoices'; ok: true; voices: SharedVoice[] }
+  | { type: 'addSharedVoice'; ok: true; voiceId: string }
   | { type: 'error'; ok: false; error: string; code?: number }
