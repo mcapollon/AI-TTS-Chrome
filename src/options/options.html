@@ -16,13 +16,31 @@
     <input id="key" type="password" placeholder="xi-..." />
     <label>Default model</label>
     <select id="model">
-      <option value="eleven_turbo_v2_5">Turbo v2.5 (fast, cheaper)</option>
-      <option value="eleven_multilingual_v2">Multilingual v2 (max quality)</option>
+      <option value="eleven_multilingual_v2">Multilingual v2 (natural — recommended)</option>
+      <option value="eleven_v3">v3 (most expressive; falls back if unavailable)</option>
+      <option value="eleven_turbo_v2_5">Turbo v2.5 (fastest, less natural)</option>
+    </select>
+    <label>Narration style</label>
+    <select id="preset">
+      <option value="natural">Natural (warm, varied — recommended)</option>
+      <option value="expressive">Expressive (more emotion)</option>
+      <option value="steady">Steady (calm, even)</option>
     </select>
     <label>Default speed</label>
     <input id="speed" type="number" min="0.5" max="2" step="0.05" />
     <label>Voices (★ = favorite)</label>
     <div class="voices" id="voices"></div>
+    <h2>Browse Voice Library</h2>
+    <div class="row">
+      <input id="vlSearch" type="text" placeholder="Search (e.g. deep narrator)" />
+      <button id="vlGo">Search</button>
+    </div>
+    <div class="row">
+      <select id="vlGender"><option value="">Any gender</option><option value="male">Male</option><option value="female">Female</option></select>
+      <select id="vlCategory"><option value="professional">Professional</option><option value="high_quality">High quality</option><option value="famous">Famous</option><option value="">Any</option></select>
+      <select id="vlUseCase"><option value="narrative_story">Narration</option><option value="">Any use</option><option value="informative_educational">Educational</option></select>
+    </div>
+    <div id="vlResults"></div>
     <label>Cache</label>
     <div class="row">
       <span id="cacheStats">—</span>
