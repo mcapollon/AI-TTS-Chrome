@@ -88,3 +88,16 @@ export async function fetchSharedVoices(apiKey: string, filters: SharedVoiceFilt
     useCase: v.use_case ?? '',
   }))
 }
+
+export async function addSharedVoice(
+  apiKey: string, ownerId: string, voiceId: string, name: string,
+): Promise<string> {
+  const res = await fetch(`${BASE}/v1/voices/add/${ownerId}/${voiceId}`, {
+    method: 'POST',
+    headers: { 'xi-api-key': apiKey, 'content-type': 'application/json' },
+    body: JSON.stringify({ new_name: name }),
+  })
+  if (!res.ok) throw new TtsError(`ElevenLabs add-voice failed: ${res.status}`, res.status)
+  const data = await res.json() as { voice_id: string }
+  return data.voice_id
+}

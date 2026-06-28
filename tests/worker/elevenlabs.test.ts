@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { fetchTts, fetchVoices } from '../../src/worker/elevenlabs'
 import { fetchSharedVoices } from '../../src/worker/elevenlabs'
+import { addSharedVoice } from '../../src/worker/elevenlabs'
 
 beforeEach(() => { vi.restoreAllMocks() })
 
@@ -98,5 +99,23 @@ describe('fetchSharedVoices', () => {
   it('throws with code on failure', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('no', { status: 401 }))
     await expect(fetchSharedVoices('KEY', {})).rejects.toMatchObject({ code: 401 })
+  })
+})
+
+describe('addSharedVoice', () => {
+  it('POSTs to the add path with new_name and returns the new voice_id', async () => {
+    const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ voice_id: 'new123' }), { status: 200 }))
+    const id = await addSharedVoice('KEY', 'owner1', 'voice1', 'Deep Narrator')
+    expect(spy.mock.calls[0][0]).toBe('https://api.elevenlabs.io/v1/voices/add/owner1/voice1')
+    const init = spy.mock.calls[0][1] as RequestInit
+    expect(init.method).toBe('POST')
+    expect(JSON.parse(init.body as string)).toEqual({ new_name: 'Deep Narrator' })
+    expect(id).toBe('new123')
+  })
+
+  it('throws with code when the voice limit is hit', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('limit', { status: 400 }))
+    await expect(addSharedVoice('KEY', 'o', 'v', 'n')).rejects.toMatchObject({ code: 400 })
   })
 })
