@@ -73,6 +73,7 @@ export type WorkerRequest =
   | { type: 'cacheClear' }
   | { type: 'sharedVoices'; filters: SharedVoiceFilters }
   | { type: 'addSharedVoice'; ownerId: string; voiceId: string; name: string }
+  | { type: 'fetchPdf'; url: string }
 
 export type WorkerResponse =
   // audio is base64-encoded mp3: chrome.runtime messaging JSON-serializes the
@@ -83,4 +84,6 @@ export type WorkerResponse =
   | { type: 'cacheClear'; ok: true }
   | { type: 'sharedVoices'; ok: true; voices: SharedVoice[] }
   | { type: 'addSharedVoice'; ok: true; voiceId: string }
+  // token keys base64 PDF bytes stashed in chrome.storage.session for the reader
+  | { type: 'fetchPdf'; ok: true; token: string }
   | { type: 'error'; ok: false; error: string; code?: number }

@@ -22,7 +22,7 @@ function toBase64(buf: ArrayBuffer): string {
 async function handle(msg: WorkerRequest): Promise<WorkerResponse> {
   await ready
   const settings = await getSettings()
-  if (!settings.apiKey && msg.type !== 'cacheStats' && msg.type !== 'cacheClear') {
+  if (!settings.apiKey && msg.type !== 'cacheStats' && msg.type !== 'cacheClear' && msg.type !== 'fetchPdf') {
     return { type: 'error', ok: false, error: 'NO_API_KEY' }
   }
   try {
@@ -70,6 +70,14 @@ async function handle(msg: WorkerRequest): Promise<WorkerResponse> {
         return { type: 'sharedVoices', ok: true, voices: await fetchSharedVoices(settings.apiKey, msg.filters) }
       case 'addSharedVoice':
         return { type: 'addSharedVoice', ok: true, voiceId: await addSharedVoice(settings.apiKey, msg.ownerId, msg.voiceId, msg.name) }
+      case 'fetchPdf': {
+        const resp = await fetch(msg.url)
+        if (!resp.ok) throw new Error(`Fetch failed (HTTP ${resp.status})`)
+        const b64 = toBase64(await resp.arrayBuffer())
+        const token = crypto.randomUUID()
+        await chrome.storage.session.set({ [`pdf:${token}`]: b64 })
+        return { type: 'fetchPdf', ok: true, token }
+      }
     }
   } catch (e) {
     const code = e instanceof TtsError ? e.code : undefined
