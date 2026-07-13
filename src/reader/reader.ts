@@ -19,6 +19,7 @@ let paused = false
 let started = false
 
 const setStatus = (m: string): void => { statusEl.textContent = m }
+const reportErr = (e: unknown): void => setStatus(`Could not read this PDF: ${(e as Error).message}`)
 
 function base64ToBytes(b64: string): ArrayBuffer {
   const bin = atob(b64)
@@ -75,12 +76,12 @@ async function start(bytes: ArrayBuffer): Promise<void> {
 
   renderSentences(sentences)
   dropEl.style.display = 'none'
-  setStatus('Ready — press ▶ to start.')
+  setStatus('Ready — press ⏯ to start.')
 
   player = new Player(sentences, settings.voiceId, settings.modelId, {
     onSentence: (i) => highlight(i),
     onError: (msg) => setStatus(msg === 'NO_API_KEY' ? 'Set your API key in options.' : `TTS error: ${msg}`),
-    onEnd: () => clearHl(),
+    onEnd: () => { clearHl(); started = false; paused = false },
   })
   player.setSpeed(settings.speed)
 
@@ -114,14 +115,15 @@ async function loadFromToken(token: string): Promise<void> {
 }
 
 browseEl.addEventListener('click', () => fileEl.click())
-fileEl.addEventListener('change', () => { const f = fileEl.files?.[0]; if (f) void loadFromFile(f) })
+dropEl.addEventListener('click', (e) => { if (e.target !== browseEl) fileEl.click() })
+fileEl.addEventListener('change', () => { const f = fileEl.files?.[0]; if (f) void loadFromFile(f).catch(reportErr) })
 dropEl.addEventListener('dragover', (e) => { e.preventDefault(); dropEl.classList.add('over') })
 dropEl.addEventListener('dragleave', () => dropEl.classList.remove('over'))
 dropEl.addEventListener('drop', (e) => {
   e.preventDefault(); dropEl.classList.remove('over')
   const f = e.dataTransfer?.files?.[0]
-  if (f) void loadFromFile(f)
+  if (f) void loadFromFile(f).catch(reportErr)
 })
 
 const srcToken = new URLSearchParams(location.search).get('src')
-if (srcToken) void loadFromToken(srcToken)
+if (srcToken) void loadFromToken(srcToken).catch(reportErr)
