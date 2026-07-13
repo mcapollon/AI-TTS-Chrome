@@ -1,0 +1,49 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Natural TTS — PDF Reader</title>
+    <style>
+      :root {
+        --bg: #15110d; --surface: #211b15; --line: rgba(255,240,220,.09);
+        --text: #f3ece1; --muted: #a89c8a; --amber: #ffb454; --amber-ink: #1a1206;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0; padding: 0; color: var(--text); background: var(--bg);
+        font-family: "Hanken Grotesk", system-ui, sans-serif; font-size: 18px; line-height: 1.7;
+      }
+      .wrap { max-width: 720px; margin: 0 auto; padding: 48px 24px 140px; }
+      h1 { font-family: "Fraunces", Georgia, serif; font-size: 22px; font-weight: 600; margin: 0 0 24px; }
+      #drop {
+        border: 2px dashed var(--line); border-radius: 14px; padding: 48px 24px;
+        text-align: center; color: var(--muted); cursor: pointer; transition: border-color .15s ease;
+      }
+      #drop:hover, #drop.over { border-color: var(--amber); color: var(--text); }
+      #drop button {
+        margin-top: 14px; padding: 10px 16px; font: inherit; font-weight: 600; cursor: pointer;
+        color: var(--amber-ink); background: var(--amber); border: none; border-radius: 10px;
+      }
+      #status { color: var(--muted); margin: 16px 0; min-height: 1.4em; }
+      #text { white-space: pre-wrap; }
+      .sent { border-radius: 4px; padding: 0 1px; }
+      .sent.active { background: var(--amber); color: var(--amber-ink); }
+      @media (prefers-color-scheme: light) {
+        :root { --bg: #fbf7f0; --surface: #fff; --line: rgba(0,0,0,.12); --text: #201a12; --muted: #6b6155; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <h1>Natural TTS — PDF Reader</h1>
+      <div id="drop">
+        Drop a PDF here
+        <input id="file" type="file" accept="application/pdf,.pdf" hidden />
+        <div><button id="browse" type="button">Browse…</button></div>
+      </div>
+      <p id="status"></p>
+      <div id="text"></div>
+    </div>
+    <script type="module" src="./reader.ts"></script>
+  </body>
+</html>
