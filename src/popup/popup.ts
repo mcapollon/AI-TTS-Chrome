@@ -56,9 +56,14 @@ async function initPdf(): Promise<void> {
 
   pdfBtn.addEventListener('click', async () => {
     if (!tab?.url) return
-    const res = await ask({ type: 'fetchPdf', url: tab.url })
-    if (res.type === 'fetchPdf' && res.ok) openReader(res.token)
-    else alert('[TTS] Could not fetch this PDF automatically — download it and drop it into the reader.')
+    const fail = () => alert('[TTS] Could not fetch this PDF automatically — download it and drop it into the reader.')
+    try {
+      const res = await ask({ type: 'fetchPdf', url: tab.url })
+      if (res.type === 'fetchPdf' && res.ok) openReader(res.token)
+      else fail()
+    } catch {
+      fail()
+    }
   })
   document.getElementById('pdfreader')!.addEventListener('click', () => openReader())
 }
