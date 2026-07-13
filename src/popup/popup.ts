@@ -1,5 +1,7 @@
+import '../fonts/fonts.css'
 import { getSettings, setSettings } from '../shared/settings'
 import { ask } from '../shared/messaging'
+import { isPdfUrl } from './pdfTab'
 
 /** Make sure the content script is live in this tab. Pings first; if nothing
  *  answers (tab opened before install, or static injection failed), inject the
@@ -40,6 +42,27 @@ document.getElementById('article')!.addEventListener('click', () => send('read-a
 document.getElementById('click')!.addEventListener('click', () => send('read-from-click'))
 document.getElementById('resume')!.addEventListener('click', () => send('resume'))
 document.getElementById('opts')!.addEventListener('click', () => chrome.runtime.openOptionsPage())
+
+function openReader(token?: string): void {
+  const base = chrome.runtime.getURL('src/reader/reader.html')
+  void chrome.tabs.create({ url: token ? `${base}?src=${encodeURIComponent(token)}` : base })
+  window.close()
+}
+
+async function initPdf(): Promise<void> {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
+  const pdfBtn = document.getElementById('pdf') as HTMLElement
+  if (tab?.url && isPdfUrl(tab.url)) pdfBtn.style.display = ''
+
+  pdfBtn.addEventListener('click', async () => {
+    if (!tab?.url) return
+    const res = await ask({ type: 'fetchPdf', url: tab.url })
+    if (res.type === 'fetchPdf' && res.ok) openReader(res.token)
+    else alert('[TTS] Could not fetch this PDF automatically — download it and drop it into the reader.')
+  })
+  document.getElementById('pdfreader')!.addEventListener('click', () => openReader())
+}
+void initPdf()
 
 async function initVoices(): Promise<void> {
   const settings = await getSettings()
