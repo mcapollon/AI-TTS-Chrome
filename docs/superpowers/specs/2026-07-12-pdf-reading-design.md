@@ -145,6 +145,11 @@ workers, so the blob-URL route is out.)
 - No OCR — scanned image PDFs are out of scope (detected and reported).
 - Multi-column / complex-layout PDFs may mis-order text (best-effort heuristic).
 - No `file://`-tab auto-detection (file picker covers local files instead).
-- Online PDFs larger than the ~10MB session-storage quota fall back to the file
-  picker (any-size local PDFs work there).
+- Online PDFs are capped by the `chrome.storage.session` quota. Because bytes are
+  base64-encoded before storage (~33% inflation), the effective online ceiling is
+  ~7.5MB of PDF; larger ones fall back to the file picker (any-size local PDFs
+  work there).
+- Online `.pdf` URLs that redirect to a different origin won't auto-fetch — the
+  `activeTab` grant only covers the current tab's origin, so these fall back to
+  the "download it and drop it in the reader" path.
 - No resume-position persistence for PDFs in v1 (article resume is unaffected).
