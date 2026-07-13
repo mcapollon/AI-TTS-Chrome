@@ -105,15 +105,21 @@ base64. Note: `fetchPdf` must NOT hit the `NO_API_KEY` guard (it needs no key).
 
 ### Handing bytes to the reader
 
-The worker fetches while `activeTab` is valid, then the reader needs the bytes.
-Bytes can be large, so pass a handle, not the payload, through the URL:
-- Worker stores the fetched bytes under a one-shot key in `chrome.storage.session`
-  (or an in-memory worker map), returns a token.
-- Popup opens `reader.html?src=<token>`; reader requests the bytes for that token
-  from the worker (or reads session storage) and then clears it.
+The worker fetches while `activeTab` is valid; the reader (a separate tab) then
+needs those bytes. Constraint: fetch inside the `activeTab` window, and don't put
+a megabyte in a URL. Concrete mechanism:
 
-(Exact handoff mechanism finalized in the implementation plan; the constraint is:
-fetch under the `activeTab` window, don't stuff a megabyte into a URL.)
+1. Worker fetches the PDF, base64-encodes it, stores it in
+   `chrome.storage.session` under a one-shot token key, returns the token.
+2. Popup opens `reader.html?src=<token>`.
+3. Reader reads `chrome.storage.session[token]`, deletes the key, decodes, parses.
+
+`chrome.storage.session` (in-memory, cleared on browser close) is chosen over an
+in-worker map because the MV3 worker can be evicted between the fetch and the
+reader's read. Its default quota is ~10MB; if a fetched PDF exceeds that, the
+store fails and the popup shows the same "download it and drop it into the
+reader" fallback as a failed fetch. (Object URLs are unavailable in service
+workers, so the blob-URL route is out.)
 
 ## Error handling
 
@@ -139,4 +145,6 @@ fetch under the `activeTab` window, don't stuff a megabyte into a URL.)
 - No OCR — scanned image PDFs are out of scope (detected and reported).
 - Multi-column / complex-layout PDFs may mis-order text (best-effort heuristic).
 - No `file://`-tab auto-detection (file picker covers local files instead).
+- Online PDFs larger than the ~10MB session-storage quota fall back to the file
+  picker (any-size local PDFs work there).
 - No resume-position persistence for PDFs in v1 (article resume is unaffected).
