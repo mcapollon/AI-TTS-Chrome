@@ -71,9 +71,17 @@ async function handle(msg: WorkerRequest): Promise<WorkerResponse> {
       case 'addSharedVoice':
         return { type: 'addSharedVoice', ok: true, voiceId: await addSharedVoice(settings.apiKey, msg.ownerId, msg.voiceId, msg.name) }
       case 'fetchPdf': {
-        const resp = await fetch(msg.url)
+        // credentials:'include' sends the site's cookies so a PDF behind the
+        // user's session (paywalled/auth) still fetches under the activeTab grant.
+        const resp = await fetch(msg.url, { credentials: 'include' })
         if (!resp.ok) throw new Error(`Fetch failed (HTTP ${resp.status})`)
-        const b64 = toBase64(await resp.arrayBuffer())
+        const buf = await resp.arrayBuffer()
+        // Auth walls often return 200 + an HTML login page. Real PDFs start with
+        // the "%PDF" magic bytes; reject anything else so the popup shows its
+        // "download it and drop it in" fallback instead of a confusing reader error.
+        const magic = new TextDecoder().decode(new Uint8Array(buf.slice(0, 5)))
+        if (!magic.startsWith('%PDF')) throw new Error('That URL did not return a PDF (it may require sign-in).')
+        const b64 = toBase64(buf)
         const token = crypto.randomUUID()
         await chrome.storage.session.set({ [`pdf:${token}`]: b64 })
         return { type: 'fetchPdf', ok: true, token }
