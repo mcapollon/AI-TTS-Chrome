@@ -523,7 +523,7 @@ async function start(bytes: ArrayBuffer): Promise<void> {
   player = new Player(sentences, settings.voiceId, settings.modelId, {
     onSentence: (i) => highlight(i),
     onError: (msg) => setStatus(msg === 'NO_API_KEY' ? 'Set your API key in options.' : `TTS error: ${msg}`),
-    onEnd: () => clearHl(),
+    onEnd: () => { clearHl(); started = false; paused = false }, // reset so ▶ can replay
   })
   player.setSpeed(settings.speed)
 
