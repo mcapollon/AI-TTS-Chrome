@@ -1,52 +1,292 @@
 <!doctype html>
 <html>
-  <head><meta charset="utf-8" />
+  <head>
+    <meta charset="utf-8" />
     <style>
-      body { font: 15px system-ui; max-width: 520px; margin: 40px auto; padding: 0 16px; }
-      label { display: block; margin: 14px 0 4px; font-weight: 600; }
-      input, select { width: 100%; padding: 8px; }
+      :root {
+        --bg: #15110d;
+        --surface: #211b15;
+        --surface-2: #2a2219;
+        --line: rgba(255, 240, 220, 0.09);
+        --line-strong: rgba(255, 240, 220, 0.16);
+        --text: #f3ece1;
+        --muted: #a89c8a;
+        --amber: #ffb454;
+        --amber-deep: #ff9f1c;
+        --amber-ink: #1a1206;
+        --ok: #7fd17f;
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        padding: 56px 20px 80px;
+        font-family: "Hanken Grotesk", system-ui, sans-serif;
+        font-size: 15px;
+        line-height: 1.5;
+        color: var(--text);
+        background:
+          radial-gradient(80% 50% at 100% 0%, rgba(255, 159, 28, 0.1), transparent 60%),
+          radial-gradient(70% 50% at 0% 0%, rgba(255, 180, 84, 0.08), transparent 55%),
+          var(--bg);
+      }
+
+      .page { max-width: 620px; margin: 0 auto; }
+
+      /* --- Masthead --- */
+      .masthead {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 36px;
+      }
+      .eq {
+        display: flex; align-items: flex-end; gap: 3px;
+        height: 34px; width: 40px; flex: none;
+      }
+      .eq span {
+        flex: 1;
+        background: linear-gradient(180deg, var(--amber), var(--amber-deep));
+        border-radius: 3px;
+        animation: bounce 1.1s ease-in-out infinite;
+      }
+      .eq span:nth-child(1) { animation-delay: -0.9s; }
+      .eq span:nth-child(2) { animation-delay: -0.5s; }
+      .eq span:nth-child(3) { animation-delay: -0.7s; }
+      .eq span:nth-child(4) { animation-delay: -0.2s; }
+      @keyframes bounce { 0%, 100% { height: 25%; } 50% { height: 100%; } }
+      @media (prefers-reduced-motion: reduce) { .eq span { animation: none; height: 60%; } }
+
+      h1 {
+        margin: 0;
+        font-family: "Fraunces", Georgia, serif;
+        font-weight: 600;
+        font-size: 30px;
+        letter-spacing: 0.2px;
+      }
+      h1 small {
+        display: block;
+        font-family: "Hanken Grotesk", sans-serif;
+        font-weight: 400;
+        font-size: 13px;
+        letter-spacing: 0.3px;
+        color: var(--muted);
+      }
+
+      /* --- Cards --- */
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 22px 22px 24px;
+        margin-bottom: 18px;
+      }
+      .card > h2 {
+        margin: 0 0 4px;
+        font-family: "Fraunces", Georgia, serif;
+        font-weight: 600;
+        font-size: 18px;
+      }
+      .card > .hint {
+        margin: 0 0 16px;
+        font-size: 12.5px;
+        color: var(--muted);
+      }
+
+      label {
+        display: block;
+        margin: 16px 0 6px;
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+        color: var(--muted);
+      }
+      label:first-of-type { margin-top: 0; }
+
+      input, select {
+        width: 100%;
+        padding: 10px 12px;
+        font: inherit;
+        color: var(--text);
+        background: var(--bg);
+        border: 1px solid var(--line-strong);
+        border-radius: 10px;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      }
+      input::placeholder { color: #6f6555; }
+      input:focus, select:focus {
+        outline: none;
+        border-color: var(--amber);
+        box-shadow: 0 0 0 3px rgba(255, 159, 28, 0.16);
+      }
+      select {
+        appearance: none;
+        cursor: pointer;
+        background-image:
+          linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+          linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+        background-position: calc(100% - 18px) center, calc(100% - 13px) center;
+        background-size: 5px 5px, 5px 5px;
+        background-repeat: no-repeat;
+      }
+
       .row { display: flex; gap: 12px; align-items: center; }
-      button { padding: 8px 14px; cursor: pointer; }
-      .voices label { display: flex; gap: 8px; font-weight: 400; align-items: center; }
+      .row + .row { margin-top: 12px; }
+      .row > select { flex: 1; }
+
+      /* --- Buttons --- */
+      button {
+        padding: 10px 16px;
+        font: inherit;
+        font-weight: 600;
+        color: var(--text);
+        background: var(--surface-2);
+        border: 1px solid var(--line-strong);
+        border-radius: 10px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+      }
+      button:hover { border-color: rgba(255, 180, 84, 0.4); transform: translateY(-1px); }
+      button:active { transform: translateY(0); }
+      button:disabled { opacity: 0.5; cursor: default; transform: none; }
+
+      .btn-primary {
+        color: var(--amber-ink);
+        background: linear-gradient(180deg, var(--amber), var(--amber-deep));
+        border-color: transparent;
+        box-shadow: 0 6px 18px -8px rgba(255, 159, 28, 0.7);
+      }
+      .btn-primary:hover { filter: brightness(1.05); }
+
+      /* --- Voice list (built by options.ts) --- */
+      .voices { display: flex; flex-direction: column; gap: 2px; }
+      .voices label {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0;
+        padding: 9px 11px;
+        font: inherit;
+        font-weight: 500;
+        text-transform: none;
+        letter-spacing: 0;
+        color: var(--text);
+        border: 1px solid transparent;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: background 0.12s ease, border-color 0.12s ease;
+      }
+      .voices label:hover { background: var(--bg); border-color: var(--line); }
+      input[type="radio"], input[type="checkbox"] {
+        width: auto;
+        accent-color: var(--amber-deep);
+        cursor: pointer;
+        margin: 0;
+      }
+
+      /* --- Voice library results (built by options.ts) --- */
+      #vlResults { margin-top: 14px; }
+      .vl-row {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        padding: 12px 0;
+        border-top: 1px solid var(--line);
+      }
+      .vl-row:first-child { border-top: none; }
+      .vl-meta { flex: 1; min-width: 0; }
+      .vl-meta strong { font-weight: 600; }
+      .vl-meta small { color: var(--muted); }
+      .vl-tags { color: var(--amber) !important; text-transform: capitalize; }
+      .vl-btn { padding: 7px 12px; font-size: 13px; }
+
+      /* --- Save bar --- */
+      .savebar {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        position: sticky;
+        bottom: 0;
+        margin-top: 4px;
+        padding: 16px 0 4px;
+      }
+      #saved, #cacheStats { color: var(--muted); font-size: 13px; }
+      #saved:not(:empty) { color: var(--ok); font-weight: 600; }
+      #cacheStats { flex: 1; }
     </style>
   </head>
   <body>
-    <h1>Natural TTS — Settings</h1>
-    <label>ElevenLabs API key</label>
-    <input id="key" type="password" placeholder="xi-..." />
-    <label>Default model</label>
-    <select id="model">
-      <option value="eleven_multilingual_v2">Multilingual v2 (natural — recommended)</option>
-      <option value="eleven_v3">v3 (most expressive; falls back if unavailable)</option>
-      <option value="eleven_turbo_v2_5">Turbo v2.5 (fastest, less natural)</option>
-    </select>
-    <label>Narration style</label>
-    <select id="preset">
-      <option value="natural">Natural (warm, varied — recommended)</option>
-      <option value="expressive">Expressive (more emotion)</option>
-      <option value="steady">Steady (calm, even)</option>
-    </select>
-    <label>Default speed</label>
-    <input id="speed" type="number" min="0.5" max="2" step="0.05" />
-    <label>Voices (★ = favorite)</label>
-    <div class="voices" id="voices"></div>
-    <h2>Browse Voice Library</h2>
-    <div class="row">
-      <input id="vlSearch" type="text" placeholder="Search (e.g. deep narrator)" />
-      <button id="vlGo">Search</button>
+    <div class="page">
+      <div class="masthead">
+        <div class="eq" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+        <h1>Natural TTS<small>Settings &amp; voice library</small></h1>
+      </div>
+
+      <section class="card">
+        <h2>Connection</h2>
+        <p class="hint">Your ElevenLabs key stays on this device.</p>
+        <label for="key">ElevenLabs API key</label>
+        <input id="key" type="password" placeholder="xi-..." />
+      </section>
+
+      <section class="card">
+        <h2>Narration</h2>
+        <p class="hint">How pages are voiced by default.</p>
+        <label for="model">Default model</label>
+        <select id="model">
+          <option value="eleven_multilingual_v2">Multilingual v2 (natural — recommended)</option>
+          <option value="eleven_v3">v3 (most expressive; falls back if unavailable)</option>
+          <option value="eleven_turbo_v2_5">Turbo v2.5 (fastest, less natural)</option>
+        </select>
+        <label for="preset">Narration style</label>
+        <select id="preset">
+          <option value="natural">Natural (warm, varied — recommended)</option>
+          <option value="expressive">Expressive (more emotion)</option>
+          <option value="steady">Steady (calm, even)</option>
+        </select>
+        <label for="speed">Default speed</label>
+        <input id="speed" type="number" min="0.5" max="2" step="0.05" />
+      </section>
+
+      <section class="card">
+        <h2>Voices</h2>
+        <p class="hint">Pick the active voice (●) and star favorites (★).</p>
+        <div class="voices" id="voices"></div>
+      </section>
+
+      <section class="card">
+        <h2>Browse voice library</h2>
+        <p class="hint">Search ElevenLabs' public voices and add one in a click.</p>
+        <div class="row">
+          <input id="vlSearch" type="text" placeholder="Search (e.g. deep narrator)" />
+          <button id="vlGo">Search</button>
+        </div>
+        <div class="row">
+          <select id="vlGender"><option value="">Any gender</option><option value="male">Male</option><option value="female">Female</option></select>
+          <select id="vlCategory"><option value="professional">Professional</option><option value="high_quality">High quality</option><option value="famous">Famous</option><option value="">Any</option></select>
+          <select id="vlUseCase"><option value="narrative_story">Narration</option><option value="">Any use</option><option value="informative_educational">Educational</option></select>
+        </div>
+        <div id="vlResults"></div>
+      </section>
+
+      <section class="card">
+        <h2>Cache</h2>
+        <p class="hint">Generated audio is stored locally to save credits.</p>
+        <div class="row">
+          <span id="cacheStats">—</span>
+          <button id="clearCache">Clear cache</button>
+        </div>
+      </section>
+
+      <div class="savebar">
+        <button id="save" class="btn-primary">Save settings</button>
+        <span id="saved"></span>
+      </div>
     </div>
-    <div class="row">
-      <select id="vlGender"><option value="">Any gender</option><option value="male">Male</option><option value="female">Female</option></select>
-      <select id="vlCategory"><option value="professional">Professional</option><option value="high_quality">High quality</option><option value="famous">Famous</option><option value="">Any</option></select>
-      <select id="vlUseCase"><option value="narrative_story">Narration</option><option value="">Any use</option><option value="informative_educational">Educational</option></select>
-    </div>
-    <div id="vlResults"></div>
-    <label>Cache</label>
-    <div class="row">
-      <span id="cacheStats">—</span>
-      <button id="clearCache">Clear cache</button>
-    </div>
-    <p><button id="save">Save</button> <span id="saved"></span></p>
     <script type="module" src="./options.ts"></script>
   </body>
 </html>

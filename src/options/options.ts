@@ -1,3 +1,4 @@
+import '../fonts/fonts.css'
 import { getSettings, setSettings } from '../shared/settings'
 import { ask } from '../shared/messaging'
 import type { ModelId, NarrationPreset, SharedVoice } from '../core/types'
@@ -64,22 +65,25 @@ async function browse(): Promise<void> {
 
 function renderSharedVoice(v: SharedVoice): HTMLElement {
   const row = document.createElement('div')
-  row.style.cssText = 'border-top:1px solid #ddd;padding:8px 0;display:flex;gap:8px;align-items:center'
+  row.className = 'vl-row'
   const meta = document.createElement('div')
-  meta.style.flex = '1'
+  meta.className = 'vl-meta'
   // Build with textContent, never innerHTML — voice names/descriptions are
   // attacker-controllable strings from the public Voice Library.
   const nameEl = document.createElement('strong')
   nameEl.textContent = v.name
   const tags = document.createElement('small')
+  tags.className = 'vl-tags'
   tags.textContent = ` ${v.gender} ${v.age} ${v.accent}`
   const desc = document.createElement('small')
   desc.textContent = v.description
   meta.append(nameEl, tags, document.createElement('br'), desc)
   const preview = document.createElement('button')
+  preview.className = 'vl-btn'
   preview.textContent = '▶ Preview'
   preview.addEventListener('click', () => playPreview(v.previewUrl, preview))
   const add = document.createElement('button')
+  add.className = 'vl-btn btn-primary'
   add.textContent = 'Add'
   add.addEventListener('click', () => void addVoice(v, add))
   row.append(meta, preview, add)
