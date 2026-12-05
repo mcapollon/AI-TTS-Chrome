@@ -5,7 +5,7 @@ function injectStyle(): void {
   if (styleInjected) return
   const style = document.createElement('style')
   style.textContent = `::highlight(${HL_NAME}){background:#ffe680;color:inherit;}`
-  document.head.appendChild(style)
+  ;(document.head ?? document.documentElement).appendChild(style)
   styleInjected = true
 }
 

@@ -15,7 +15,6 @@ const textEl = document.getElementById('text') as HTMLElement
 let player: Player | undefined
 let bar: PlayBar | undefined
 let spans: HTMLElement[] = []
-let paused = false
 let started = false
 
 const setStatus = (m: string): void => { statusEl.textContent = m }
@@ -39,7 +38,7 @@ function highlight(i: number): void {
 function teardown(): void {
   player?.dispose(); player = undefined
   bar?.remove(); bar = undefined
-  clearHl(); spans = []; paused = false; started = false
+  clearHl(); spans = []; started = false
   textEl.textContent = ''
   dropEl.style.display = ''
 }
@@ -81,7 +80,8 @@ async function start(bytes: ArrayBuffer): Promise<void> {
   player = new Player(sentences, settings.voiceId, settings.modelId, {
     onSentence: (i) => highlight(i),
     onError: (msg) => setStatus(msg === 'NO_API_KEY' ? 'Set your API key in options.' : `TTS error: ${msg}`),
-    onEnd: () => { clearHl(); started = false; paused = false },
+    onEnd: () => { clearHl(); started = false },
+    onState: (s) => bar?.setState(s),
   })
   player.setSpeed(settings.speed)
 
@@ -89,14 +89,15 @@ async function start(bytes: ArrayBuffer): Promise<void> {
     onPlayPause: () => {
       // First press starts playback (satisfies the browser autoplay gesture rule).
       if (!started) { started = true; setStatus(''); void player!.start(0); return }
-      paused ? player!.resume() : player!.pause()
-      paused = !paused
+      // Ask the player, not a local flag: it can stop itself (error, autoplay block).
+      player!.isPlaying() ? player!.pause() : player!.resume()
     },
     onSkip: (d) => { if (started) player!.skip(d) },
     onSpeed: (r) => player!.setSpeed(r),
     onClose: () => teardown(),
-  })
+  }, settings.speed)
   bar.mount()
+  bar.setState('paused')
 }
 
 async function loadFromFile(file: File): Promise<void> {
